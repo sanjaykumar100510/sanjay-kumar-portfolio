@@ -23,11 +23,8 @@ The form is submitted to `/api/contact`, which requires the Vercel Python runtim
 
 In the Vercel project settings, add these environment variables:
 
-- `SMTP_HOST=smtp.gmail.com`
-- `SMTP_PORT=587`
-- `SMTP_SECURITY=starttls`
-- `SMTP_USERNAME=sanjaykumark1005@gmail.com`
 - `SMTP_PASSWORD=<your Gmail app password>`
-- `SMTP_FROM=sanjaykumark1005@gmail.com`
+
+The API defaults to Gmail SMTP (`smtp.gmail.com`, port `587`, STARTTLS) and uses `sanjaykumark1005@gmail.com` as the SMTP username and sender. These values can be overridden with `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, and `SMTP_FROM` if needed.
 
 Do not place the app password in the repository or in a public environment variable. Redeploy after changing environment variables.

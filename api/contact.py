@@ -57,24 +57,26 @@ async def contact(
         if not 7 <= len(digits) <= 15:
             return html_result(400, "Please check your details", "Please enter a valid phone number.")
 
-    required = ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM"]
-    missing = [key for key in required if not os.environ.get(key)]
-    if missing:
+    password = os.environ.get("SMTP_PASSWORD")
+    if not password:
         return html_result(
             503,
             "Email is not configured",
-            "The hosting environment is missing SMTP settings. Please try again later or contact Sanjay directly.",
+            "The hosting environment is missing SMTP_PASSWORD. Please try again later or contact Sanjay directly.",
         )
 
     try:
-        port = int(os.environ["SMTP_PORT"])
+        host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+        port = int(os.environ.get("SMTP_PORT", "587"))
         security = os.environ.get("SMTP_SECURITY", "starttls").lower()
         if security not in {"starttls", "ssl"}:
             raise ValueError("Invalid SMTP security setting.")
+        username = os.environ.get("SMTP_USERNAME", CONTACT_TO)
+        sender = os.environ.get("SMTP_FROM", CONTACT_TO)
 
         mail = EmailMessage()
         mail["Subject"] = f"Portfolio inquiry: {name}"
-        mail["From"] = os.environ["SMTP_FROM"]
+        mail["From"] = sender
         mail["To"] = CONTACT_TO
         if email:
             mail["Reply-To"] = email
@@ -92,14 +94,14 @@ async def contact(
 
         if security == "ssl":
             connection = smtplib.SMTP_SSL(
-                os.environ["SMTP_HOST"],
+                host,
                 port,
                 timeout=10,
                 context=ssl.create_default_context(),
             )
         else:
             connection = smtplib.SMTP(
-                os.environ["SMTP_HOST"],
+                host,
                 port,
                 timeout=10,
             )
@@ -107,7 +109,7 @@ async def contact(
         with connection:
             if security == "starttls":
                 connection.starttls(context=ssl.create_default_context())
-            connection.login(os.environ["SMTP_USERNAME"], os.environ["SMTP_PASSWORD"])
+            connection.login(username, password)
             connection.send_message(mail)
     except (OSError, smtplib.SMTPException, ValueError):
         return html_result(
