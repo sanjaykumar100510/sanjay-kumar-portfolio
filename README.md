@@ -19,12 +19,25 @@ Do not commit `.env` or the submissions CSV. No third-party form processor is us
 
 ## Deploy on Vercel
 
-The form is submitted to `/api/contact`, which requires the Vercel Python runtime.
+The form is submitted to `/api/contact`, which requires the Vercel Python runtime. Each inquiry is saved to a private Google Sheet before the email notification is sent. The Sheet remains the record if email delivery fails.
 
-In the Vercel project settings, add these environment variables:
+### Set up Google Sheets storage
 
-- `SMTP_PASSWORD=<your Gmail app password>`
+1. Create a Google Sheet in the Google account that should own the inquiries.
+2. Open **Extensions → Apps Script** and replace the editor contents with [`google_sheets/Code.gs`](./google_sheets/Code.gs).
+3. In Apps Script **Project Settings → Script properties**, add:
+   - `SPREADSHEET_ID`: the ID from the Google Sheet URL (the text between `/d/` and `/edit`).
+   - `SHEETS_SHARED_SECRET`: a long, random value. Keep it private.
+4. In Apps Script, choose **Deploy → New deployment → Web app**. Set **Execute as** to your account and **Who has access** to **Anyone**, then deploy and copy the web app URL. The Sheet itself should remain private.
+
+### Configure Vercel
+
+In the Vercel project settings, add these as **Production** environment variables:
+
+- `GOOGLE_SHEETS_WEB_APP_URL`: the Apps Script web app URL.
+- `SHEETS_SHARED_SECRET`: the same random value set in Apps Script.
+- `SMTP_PASSWORD`: your Gmail App Password.
 
 The API defaults to Gmail SMTP (`smtp.gmail.com`, port `587`, STARTTLS) and uses `sanjaykumark1005@gmail.com` as the SMTP username and sender. These values can be overridden with `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, and `SMTP_FROM` if needed.
 
-Do not place the app password in the repository or in a public environment variable. Redeploy after changing environment variables.
+Do not put the App Password or shared secret in the repository or in a public environment variable. Redeploy after changing Vercel environment variables. The live form reports an error instead of showing success if spreadsheet storage fails.
