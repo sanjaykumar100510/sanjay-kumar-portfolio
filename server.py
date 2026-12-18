@@ -60,7 +60,7 @@ def smtp_settings():
         "host": os.environ["SMTP_HOST"],
         "port": port,
         "username": os.environ["SMTP_USERNAME"],
-        "password": os.environ["SMTP_PASSWORD"],
+        "password": "".join(os.environ["SMTP_PASSWORD"].split()),
         "sender": os.environ["SMTP_FROM"],
         "security": security,
     }

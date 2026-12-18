@@ -35,7 +35,7 @@ class ContactHandlerTests(unittest.TestCase):
             "website": "",
         }
         self.environment = {
-            "SMTP_PASSWORD": "test-password",
+            "SMTP_PASSWORD": "test password",
         }
 
     def call_contact(self):
@@ -52,6 +52,8 @@ class ContactHandlerTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         self.assertEqual(smtp.message["To"], contact_module.CONTACT_TO)
         self.assertEqual(smtp.message["Reply-To"], self.submission["email"])
+        self.assertEqual(smtp.username, contact_module.CONTACT_TO)
+        self.assertEqual(smtp.password, "testpassword")
         self.assertIn("Name: Test Client", smtp.message.get_content())
         self.assertIn("Project note:\nTest inquiry", smtp.message.get_content())
 

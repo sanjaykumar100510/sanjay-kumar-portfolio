@@ -57,7 +57,7 @@ async def contact(
         if not 7 <= len(digits) <= 15:
             return html_result(400, "Please check your details", "Please enter a valid phone number.")
 
-    password = os.environ.get("SMTP_PASSWORD")
+    password = "".join(os.environ.get("SMTP_PASSWORD", "").split())
     if not password:
         return html_result(
             503,
