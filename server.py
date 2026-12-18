@@ -218,7 +218,7 @@ class PortfolioHandler(SimpleHTTPRequestHandler):
         super().do_HEAD()
 
     def do_POST(self):
-        if urlsplit(self.path).path != "/contact":
+        if urlsplit(self.path).path not in {"/contact", "/api/contact", "/api/contact/"}:
             self.send_error(404, "Endpoint not found")
             return
         if self.headers.get_content_type() != "application/x-www-form-urlencoded":
