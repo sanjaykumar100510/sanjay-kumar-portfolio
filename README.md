@@ -16,3 +16,18 @@ Deploy this Python application to a host that supports Python, not a static-only
 The form saves an inquiry before attempting email delivery. If email is not configured or SMTP rejects the message, the visitor sees that email delivery failed rather than a false success, and the inquiry remains in the CSV.
 
 Do not commit `.env` or the submissions CSV. No third-party form processor is used.
+
+## Deploy on Vercel
+
+The form is submitted to `/api/contact`, which requires the Vercel Python runtime.
+
+In the Vercel project settings, add these environment variables:
+
+- `SMTP_HOST=smtp.gmail.com`
+- `SMTP_PORT=587`
+- `SMTP_SECURITY=starttls`
+- `SMTP_USERNAME=sanjaykumark1005@gmail.com`
+- `SMTP_PASSWORD=<your Gmail app password>`
+- `SMTP_FROM=sanjaykumark1005@gmail.com`
+
+Do not place the app password in the repository or in a public environment variable. Redeploy after changing environment variables.
