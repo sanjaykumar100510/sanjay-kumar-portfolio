@@ -1,13 +1,8 @@
-import json
 import os
 import re
 import smtplib
 import ssl
-from datetime import datetime, timezone
 from email.message import EmailMessage
-from urllib.error import URLError
-from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, Form
 from fastapi.responses import HTMLResponse
@@ -15,55 +10,6 @@ from fastapi.responses import HTMLResponse
 
 app = FastAPI()
 CONTACT_TO = "sanjaykumark1005@gmail.com"
-SHEETS_TIMEOUT_SECONDS = 10
-
-
-class SpreadsheetConfigurationError(ValueError):
-    pass
-
-
-class SpreadsheetStorageError(RuntimeError):
-    pass
-
-
-def store_submission(submission):
-    endpoint = os.environ.get("GOOGLE_SHEETS_WEB_APP_URL", "")
-    secret = os.environ.get("SHEETS_SHARED_SECRET", "")
-    if not endpoint or not secret:
-        raise SpreadsheetConfigurationError("Google Sheets storage is not configured.")
-
-    try:
-        parsed_endpoint = urlsplit(endpoint)
-    except ValueError as exc:
-        raise SpreadsheetConfigurationError("Google Sheets web app URL is invalid.") from exc
-    if (
-        parsed_endpoint.scheme != "https"
-        or parsed_endpoint.hostname != "script.google.com"
-        or not parsed_endpoint.path.startswith("/macros/s/")
-        or not parsed_endpoint.path.endswith("/exec")
-    ):
-        raise SpreadsheetConfigurationError("Google Sheets web app URL is invalid.")
-
-    payload = {
-        "secret": secret,
-        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "submission": submission,
-    }
-    request = Request(
-        endpoint,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-
-    try:
-        with urlopen(request, timeout=SHEETS_TIMEOUT_SECONDS) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except (URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise SpreadsheetStorageError("Could not save the inquiry to Google Sheets.") from exc
-
-    if not isinstance(result, dict) or result.get("ok") is not True:
-        raise SpreadsheetStorageError("Google Sheets did not confirm the inquiry was saved.")
 
 
 def html_result(status_code, title, detail):
@@ -111,33 +57,12 @@ async def contact(
         if not 7 <= len(digits) <= 15:
             return html_result(400, "Please check your details", "Please enter a valid phone number.")
 
-    try:
-        store_submission({
-            "name": name,
-            "email": email,
-            "phone": phone,
-            "service": service,
-            "message": message,
-        })
-    except SpreadsheetConfigurationError:
-        return html_result(
-            503,
-            "Spreadsheet storage is not configured",
-            "The inquiry could not be saved yet. Please try again later or contact Sanjay directly.",
-        )
-    except SpreadsheetStorageError:
-        return html_result(
-            502,
-            "Could not save your inquiry",
-            "The inquiry could not be saved to the spreadsheet. Please try again later or contact Sanjay directly.",
-        )
-
     password = os.environ.get("SMTP_PASSWORD")
     if not password:
         return html_result(
             503,
-            "Inquiry saved; email is not configured",
-            "Your inquiry was saved to the spreadsheet, but the email notification is not configured yet.",
+            "Email is not configured",
+            "Email notifications are not configured yet. Please try again later or contact Sanjay directly.",
         )
 
     try:
@@ -189,8 +114,8 @@ async def contact(
     except (OSError, smtplib.SMTPException, ValueError):
         return html_result(
             502,
-            "Inquiry saved; email notification failed",
-            "Your inquiry was saved to the spreadsheet, but the email notification could not be sent. Please contact Sanjay directly for an immediate reply.",
+            "Email notification failed",
+            "Your inquiry could not be sent. Please contact Sanjay directly for an immediate reply.",
         )
 
     return html_result(200, "Thank you!", "Your inquiry was sent successfully.")

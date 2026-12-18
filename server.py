@@ -1,12 +1,9 @@
-import csv
 import html
 import logging
 import os
 import re
 import smtplib
 import ssl
-import threading
-from datetime import datetime, timezone
 from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -18,8 +15,6 @@ CONTACT_TO = "sanjaykumark1005@gmail.com"
 MAX_REQUEST_BYTES = 16_384
 SMTP_TIMEOUT_SECONDS = 10
 PUBLIC_EXTENSIONS = {".css", ".gif", ".html", ".ico", ".jpeg", ".jpg", ".js", ".pdf", ".png", ".svg", ".webp"}
-CSV_FIELDS = ["Timestamp UTC", "Name", "Email", "Phone", "Service", "Details"]
-CSV_LOCK = threading.Lock()
 LOGGER = logging.getLogger("portfolio")
 
 
@@ -114,42 +109,6 @@ def validate_submission(fields):
             raise ValueError("Please enter a valid phone number.")
 
     return submission
-
-
-def submission_path():
-    configured = os.environ.get("CONTACT_DATA_FILE")
-    if configured:
-        path = Path(configured).expanduser()
-        return path if path.is_absolute() else ROOT / path
-    return ROOT.parent / f"{ROOT.name}-submissions.csv"
-
-
-def excel_safe(value):
-    value = str(value)
-    if value.lstrip().startswith(("=", "+", "-", "@")):
-        return "'" + value
-    return value
-
-
-def save_submission(submission):
-    path = submission_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    row = {
-        "Timestamp UTC": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "Name": submission["name"],
-        "Email": submission["email"],
-        "Phone": submission["phone"],
-        "Service": submission["service"],
-        "Details": submission["message"],
-    }
-
-    with CSV_LOCK:
-        has_rows = path.exists() and path.stat().st_size > 0
-        with path.open("a", encoding="utf-8-sig", newline="") as output:
-            writer = csv.DictWriter(output, fieldnames=CSV_FIELDS)
-            if not has_rows:
-                writer.writeheader()
-            writer.writerow({key: excel_safe(value) for key, value in row.items()})
 
 
 def send_notification(submission, settings):
@@ -253,32 +212,25 @@ class PortfolioHandler(SimpleHTTPRequestHandler):
             return
 
         try:
-            save_submission(submission)
-        except OSError:
-            LOGGER.exception("Could not save a portfolio inquiry.")
-            self._send_result(500, "Could not save your inquiry", "Please try again later or contact Sanjay directly.")
-            return
-
-        try:
             load_environment(ROOT / ".env")
             settings = smtp_settings()
         except SMTPConfigurationError as exc:
-            LOGGER.warning("Inquiry saved, but email is not configured: %s", exc)
+            LOGGER.warning("Email is not configured: %s", exc)
             self._send_result(
                 503,
-                "Inquiry saved; email is not set up yet",
-                "Your inquiry was saved, but email notifications are not configured. Please contact Sanjay directly for now."
+                "Email is not set up yet",
+                "Email notifications are not configured. Please contact Sanjay directly for now."
             )
             return
 
         try:
             send_notification(submission, settings)
         except (OSError, smtplib.SMTPException):
-            LOGGER.exception("Inquiry was saved, but its email notification failed.")
+            LOGGER.exception("The inquiry email notification failed.")
             self._send_result(
                 502,
-                "Inquiry saved; email notification failed",
-                "Your inquiry was saved, but the email notification could not be sent. Please contact Sanjay directly."
+                "Email notification failed",
+                "Your inquiry could not be sent. Please contact Sanjay directly."
             )
             return
 
