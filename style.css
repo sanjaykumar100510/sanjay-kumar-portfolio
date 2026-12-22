@@ -569,14 +569,16 @@ nav {
   padding: 11px 16px;
   border: 1px solid #f19893;
   border-radius: 5px;
-  color: #fff;
+  background: #f19893;
+  color: #191817;
   font-size: 13px;
   font-weight: 600;
   transition: background .3s, color .3s, transform .3s;
 }
 
 .project-link:hover {
-  background: #f19893;
+  background: #fff;
+  border-color: #fff;
   color: #191817;
   transform: translateY(-3px);
 }
