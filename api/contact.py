@@ -13,12 +13,19 @@ CONTACT_TO = "sanjaykumark1005@gmail.com"
 
 
 def html_result(status_code, title, detail):
+    icon = "&#10003;" if status_code < 300 else "!"
+    icon_class = "contact-result-icon" if status_code < 300 else "contact-result-icon contact-result-icon-error"
     body = (
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
         "<title>" + title + "</title><link rel=\"stylesheet\" href=\"/style.css\">"
-        "</head><body><main class=\"contact-result\"><h1>" + title +
-        "</h1><p>" + detail + "</p><a href=\"/#contact\">Back to the portfolio</a>"
+        "</head><body><main class=\"contact-result\">"
+        "<section class=\"contact-result-card\" role=\"status\" aria-live=\"polite\">"
+        "<div class=\"" + icon_class + "\" aria-hidden=\"true\">" + icon + "</div>"
+        "<p class=\"contact-result-label\">Portfolio Message</p>"
+        "<h1>" + title + "</h1><p class=\"contact-result-detail\">" + detail + "</p>"
+        "<a class=\"contact-result-button\" href=\"/\">Back to Portfolio</a>"
+        "</section>"
         "</main></body></html>"
     )
     return HTMLResponse(content=body, status_code=status_code)
@@ -118,4 +125,4 @@ async def contact(
             "Your inquiry could not be sent. Please contact Sanjay directly for an immediate reply.",
         )
 
-    return html_result(200, "Thank you!", "Your inquiry was sent successfully.")
+    return html_result(200, "Message sent successfully", "Thank you for reaching out. Your message has been delivered and Sanjay will get back to you soon.")
